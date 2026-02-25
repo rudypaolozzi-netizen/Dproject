@@ -1,1073 +1,1229 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
-<!--
-╔══════════════════════════════════════════════════════════════════╗
-║                     FLUX_OS — SETUP GUIDE                       ║
-╠══════════════════════════════════════════════════════════════════╣
-║                                                                  ║
-║  ❶ VA SUR https://supabase.com → "New Project"                  ║
-║                                                                  ║
-║  ❷ COPIE TON URL ET TA CLÉ ANON :                               ║
-║     Project Settings → API                                       ║
-║     → "Project URL"        → colle dans SUPABASE_URL            ║
-║     → "anon public" key    → colle dans SUPABASE_ANON_KEY       ║
-║                                                                  ║
-║  ❸ CRÉE LA TABLE (SQL Editor → New Query → colle + Run) :       ║
-║                                                                  ║
-║  create table transactions (                                     ║
-║    id uuid default gen_random_uuid() primary key,               ║
-║    user_id uuid references auth.users not null,                  ║
-║    type text check (type in ('expense','income','regulation')),  ║
-║    amount numeric not null,                                      ║
-║    label text not null,                                          ║
-║    created_at timestamptz default now()                          ║
-║  );                                                              ║
-║                                                                  ║
-║  alter table transactions enable row level security;            ║
-║                                                                  ║
-║  create policy "user_own" on transactions                        ║
-║    for all using (auth.uid() = user_id)                          ║
-║    with check (auth.uid() = user_id);                            ║
-║                                                                  ║
-║  ❹ Authentication → Providers → Email → désactive               ║
-║     "Confirm email" si tu veux te connecter sans vérifier        ║
-║                                                                  ║
-║  ❺ PLACE CE FICHIER index.html dans ton repo GitHub             ║
-║     → Settings → Pages → Branch main / root → Save              ║
-║                                                                  ║
-╚══════════════════════════════════════════════════════════════════╝
--->
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>FLUX_OS v2.0</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  /* ═══════════════════════════════════════
-     VARIABLES & RESET
-  ═══════════════════════════════════════ */
-  :root {
-    --bg: #000005;
-    --bg2: #05050f;
-    --cyan: #00ffe7;
-    --violet: #bf00ff;
-    --red: #ff003c;
-    --green: #00ff88;
-    --white: #e0f7ff;
-    --grey: #4a7a8a;
-    --cyan-glow: 0 0 8px #00ffe7, 0 0 20px #00ffe788;
-    --violet-glow: 0 0 8px #bf00ff, 0 0 20px #bf00ff88;
-    --red-glow: 0 0 8px #ff003c, 0 0 20px #ff003c88;
-    --green-glow: 0 0 8px #00ff88, 0 0 20px #00ff8888;
-  }
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height:100%; overflow:hidden; }
-  body {
-    background: var(--bg);
-    color: var(--white);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 14px;
-    position: relative;
-    overflow-x: hidden;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FLUX_OS v2.0</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #000005;
+      --bg-sec: #05050f;
+      --acc-pri: #00ffe7;
+      --acc-sec: #bf00ff;
+      --acc-alert: #ff003c;
+      --acc-pos: #00ff88;
+      --text-main: #e0f7ff;
+      --text-sec: #4a7a8a;
+      --font-display: 'Orbitron', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
 
-  /* ═══════════════════════════════════════
-     SCANLINES
-  ═══════════════════════════════════════ */
-  body::before {
-    content: '';
-    position: fixed; inset: 0; z-index: 9999;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(0,255,231,0.015) 2px,
-      rgba(0,255,231,0.015) 4px
-    );
-    pointer-events: none;
-  }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
 
-  /* ═══════════════════════════════════════
-     GRID BG
-  ═══════════════════════════════════════ */
-  body::after {
-    content: '';
-    position: fixed; inset: 0; z-index: 0;
-    background-image:
-      linear-gradient(rgba(0,255,231,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,255,231,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-  }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      width: 100vw;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(rgba(0, 255, 231, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 231, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
-  /* ═══════════════════════════════════════
-     ANIMATIONS
-  ═══════════════════════════════════════ */
-  @keyframes flicker {
-    0%   { opacity:1 }
-    5%   { opacity:0.2 }
-    10%  { opacity:1 }
-    15%  { opacity:0.5 }
-    20%  { opacity:1 }
-    100% { opacity:1 }
-  }
-  @keyframes blink {
-    0%, 49% { opacity:1 }
-    50%, 100% { opacity:0 }
-  }
-  @keyframes pulse-border {
-    0%, 100% { opacity:1 }
-    50% { opacity:0.5 }
-  }
-  @keyframes glitch {
-    0%   { transform: translate(0) skew(0deg); clip-path: none; }
-    10%  { transform: translate(-3px,1px) skew(0.5deg); clip-path: polygon(0 20%, 100% 20%, 100% 25%, 0 25%); color: var(--red); }
-    11%  { transform: translate(3px,-1px); clip-path: polygon(0 60%, 100% 60%, 100% 65%, 0 65%); color: var(--cyan); }
-    12%  { transform: translate(0); clip-path: none; color: var(--white); }
-    90%  { transform: translate(0); clip-path: none; }
-    92%  { transform: translate(2px,0) skew(-0.3deg); color: var(--violet); }
-    93%  { transform: translate(-2px,0); color: var(--cyan); }
-    94%  { transform: translate(0); color: var(--white); }
-    100% { transform: translate(0); }
-  }
-  @keyframes slideUp {
-    from { transform: translateY(100%); opacity:0; }
-    to   { transform: translateY(0);    opacity:1; }
-  }
-  @keyframes fadeFlicker {
-    0%   { opacity:0 }
-    30%  { opacity:0.8 }
-    40%  { opacity:0.2 }
-    60%  { opacity:1 }
-    70%  { opacity:0.6 }
-    100% { opacity:1 }
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  @keyframes appear {
-    from { opacity:0; transform:translateX(-10px); }
-    to   { opacity:1; transform:translateX(0); }
-  }
-  @keyframes radar {
-    to { stroke-dashoffset: 0; }
-  }
+    /* Scanlines */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: repeating-linear-gradient(to bottom,
+          transparent,
+          transparent 2px,
+          rgba(0, 255, 231, 0.04) 2px,
+          rgba(0, 255, 231, 0.04) 4px);
+      pointer-events: none;
+      z-index: 9999;
+    }
 
-  /* ═══════════════════════════════════════
-     SCREENS
-  ═══════════════════════════════════════ */
-  .screen {
-    position: fixed; inset: 0; z-index: 10;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: 24px;
-    overflow-y: auto;
-    background: var(--bg);
-    transition: opacity 0.4s;
-  }
-  .screen.hidden { display: none; }
+    .app-container {
+      width: 100%;
+      max-width: 360px;
+      /* Optimized Google Pixel 4a */
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 15px;
+      z-index: 10;
+    }
 
-  /* ═══════════════════════════════════════
-     LOGO / TITLE
-  ═══════════════════════════════════════ */
-  .logo {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 32px;
-    font-weight: 900;
-    color: var(--cyan);
-    text-shadow: var(--cyan-glow);
-    letter-spacing: 6px;
-    animation: glitch 8s infinite;
-    margin-bottom: 6px;
-  }
-  .logo-sub {
-    font-size: 10px;
-    color: var(--grey);
-    letter-spacing: 3px;
-    margin-bottom: 32px;
-    text-align: center;
-  }
+    h1,
+    h2,
+    h3,
+    .amount,
+    .orbitron {
+      font-family: var(--font-display);
+    }
 
-  /* ═══════════════════════════════════════
-     HUD CARD
-  ═══════════════════════════════════════ */
-  .hud-card {
-    width: 100%;
-    max-width: 360px;
-    background: rgba(0,255,231,0.03);
-    border: 1px solid rgba(0,255,231,0.25);
-    position: relative;
-    padding: 28px 24px;
-    animation: fadeFlicker 0.5s ease;
-  }
-  .hud-card::before,
-  .hud-card::after {
-    content: '';
-    position: absolute;
-    width: 14px; height: 14px;
-    border-color: var(--cyan);
-    border-style: solid;
-  }
-  .hud-card::before {
-    top: -1px; left: -1px;
-    border-width: 2px 0 0 2px;
-  }
-  .hud-card::after {
-    bottom: -1px; right: -1px;
-    border-width: 0 2px 2px 0;
-  }
+    /* Animations */
+    @keyframes flicker {
+      0% {
+        opacity: 1;
+      }
 
-  /* ═══════════════════════════════════════
-     STATUS TEXT
-  ═══════════════════════════════════════ */
-  .status-text {
-    font-size: 10px;
-    color: var(--grey);
-    letter-spacing: 1px;
-    margin-bottom: 24px;
-    text-align: center;
-  }
-  .status-text .cursor {
-    display: inline-block;
-    animation: blink 1s infinite;
-    color: var(--cyan);
-  }
+      10% {
+        opacity: 0;
+      }
 
-  /* ═══════════════════════════════════════
-     INPUTS
-  ═══════════════════════════════════════ */
-  .field-group {
-    margin-bottom: 16px;
-  }
-  .field-label {
-    font-size: 9px;
-    color: var(--cyan);
-    letter-spacing: 2px;
-    margin-bottom: 6px;
-    display: block;
-  }
-  .field-input {
-    width: 100%;
-    background: rgba(0,0,10,0.8);
-    border: 1px solid rgba(0,255,231,0.2);
-    color: var(--white);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 14px;
-    padding: 12px 14px;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    appearance: none;
-    -webkit-appearance: none;
-  }
-  .field-input:focus {
-    border-color: var(--cyan);
-    box-shadow: 0 0 12px rgba(0,255,231,0.2);
-  }
-  .field-input::placeholder { color: var(--grey); }
-  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+      20% {
+        opacity: 1;
+      }
 
-  /* ═══════════════════════════════════════
-     BUTTONS
-  ═══════════════════════════════════════ */
-  .btn {
-    width: 100%;
-    padding: 14px;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    cursor: pointer;
-    border: 1px solid;
-    background: transparent;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.2s;
-    margin-top: 8px;
-  }
-  .btn::before {
-    content: '';
-    position: absolute;
-    bottom: 0; left: -100%;
-    width: 100%; height: 2px;
-    transition: left 0.3s;
-  }
-  .btn:active::before { left: 0; }
-  .btn:active { transform: translateY(1px); }
+      30% {
+        opacity: 0.3;
+      }
 
-  .btn-cyan {
-    border-color: var(--cyan);
-    color: var(--cyan);
-    text-shadow: 0 0 8px var(--cyan);
-  }
-  .btn-cyan::before { background: var(--cyan); box-shadow: var(--cyan-glow); }
-  .btn-cyan:active { background: rgba(0,255,231,0.08); box-shadow: var(--cyan-glow); }
+      50% {
+        opacity: 1;
+      }
 
-  .btn-violet {
-    border-color: var(--violet);
-    color: var(--violet);
-    text-shadow: 0 0 8px var(--violet);
-  }
-  .btn-violet:active { background: rgba(191,0,255,0.08); box-shadow: var(--violet-glow); }
+      70% {
+        opacity: 0.7;
+      }
 
-  .btn-red {
-    border-color: var(--red);
-    color: var(--red);
-    text-shadow: 0 0 8px var(--red);
-    width: 100%; margin-top: 0;
-  }
-  .btn-red:active { background: rgba(255,0,60,0.08); box-shadow: var(--red-glow); }
+      100% {
+        opacity: 1;
+      }
+    }
 
-  .btn-green {
-    border-color: var(--green);
-    color: var(--green);
-    text-shadow: 0 0 8px var(--green);
-    width: 100%; margin-top: 0;
-  }
-  .btn-green:active { background: rgba(0,255,136,0.08); box-shadow: var(--green-glow); }
+    @keyframes pulse-text {
 
-  /* ═══════════════════════════════════════
-     TOGGLE LINK
-  ═══════════════════════════════════════ */
-  .toggle-link {
-    font-size: 10px;
-    color: var(--grey);
-    text-align: center;
-    margin-top: 16px;
-    cursor: pointer;
-    letter-spacing: 1px;
-  }
-  .toggle-link span { color: var(--cyan); text-decoration: underline; }
+      0%,
+      100% {
+        opacity: 1;
+      }
 
-  /* ═══════════════════════════════════════
-     ERROR MSG
-  ═══════════════════════════════════════ */
-  .error-msg {
-    font-size: 10px;
-    color: var(--red);
-    margin-top: 10px;
-    letter-spacing: 1px;
-    min-height: 16px;
-    text-shadow: 0 0 6px var(--red);
-  }
+      50% {
+        opacity: 0.8;
+      }
+    }
 
-  /* ═══════════════════════════════════════
-     DASHBOARD SCREEN
-  ═══════════════════════════════════════ */
-  #screen-dash {
-    justify-content: flex-start;
-    padding: 0;
-  }
+    @keyframes glitch {
+      0% {
+        clip-path: inset(10% 0 10% 0);
+        transform: translate(-2px, 2px);
+      }
 
-  /* HEADER */
-  .dash-header {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px 14px;
-    border-bottom: 1px solid rgba(0,255,231,0.15);
-    background: rgba(0,0,5,0.9);
-    position: sticky; top: 0; z-index: 50;
-  }
-  .dash-logo {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 14px;
-    font-weight: 900;
-    color: var(--cyan);
-    text-shadow: var(--cyan-glow);
-    letter-spacing: 3px;
-  }
-  .dash-logo span { color: var(--grey); font-size: 9px; letter-spacing: 1px; display: block; }
-  .btn-logout {
-    background: transparent;
-    border: 1px solid rgba(255,0,60,0.3);
-    color: var(--grey);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 10px;
-    padding: 6px 12px;
-    cursor: pointer;
-    letter-spacing: 1px;
-    transition: all 0.2s;
-  }
-  .btn-logout:hover { border-color: var(--red); color: var(--red); }
+      20% {
+        clip-path: inset(80% 0 5% 0);
+        transform: translate(2px, -2px);
+      }
 
-  /* DASH CONTENT */
-  .dash-content {
-    flex: 1;
-    overflow-y: auto;
-    width: 100%;
-    padding: 20px;
-    padding-bottom: 100px;
-    -webkit-overflow-scrolling: touch;
-  }
+      40% {
+        clip-path: inset(30% 0 50% 0);
+        transform: translate(-2px, 1px);
+      }
 
-  /* SOLDE ZONE */
-  .solde-zone {
-    width: 100%;
-    background: rgba(0,255,231,0.03);
-    border: 1px solid rgba(0,255,231,0.2);
-    padding: 24px 20px;
-    margin-bottom: 24px;
-    position: relative;
-    text-align: center;
-  }
-  .solde-zone::before,
-  .solde-zone::after {
-    content: '';
-    position: absolute;
-    width: 18px; height: 18px;
-    border-color: var(--cyan);
-    border-style: solid;
-    opacity: 0.6;
-    animation: pulse-border 2s infinite;
-  }
-  .solde-zone::before { top:-1px; left:-1px; border-width:2px 0 0 2px; }
-  .solde-zone::after { bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
-  .solde-label {
-    font-size: 9px;
-    color: var(--cyan);
-    letter-spacing: 3px;
-    margin-bottom: 12px;
-    animation: blink 3s infinite;
-  }
-  .solde-label::before { content: '■ '; }
-  .solde-amount {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 48px;
-    font-weight: 900;
-    letter-spacing: -1px;
-    line-height: 1;
-    transition: color 0.4s;
-  }
-  .solde-amount.positive { color: var(--green); text-shadow: var(--green-glow); }
-  .solde-amount.negative { color: var(--red); text-shadow: var(--red-glow); }
-  .solde-sync {
-    font-size: 9px;
-    color: var(--grey);
-    letter-spacing: 2px;
-    margin-top: 10px;
-  }
-  .currency-symbol {
-    font-size: 24px;
-    vertical-align: super;
-    opacity: 0.7;
-  }
+      60% {
+        clip-path: inset(60% 0 10% 0);
+        transform: translate(2px, 2px);
+      }
 
-  /* ACTION BUTTONS */
-  .actions-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 24px;
-  }
-  .action-btn {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    background: transparent;
-    border: 1px solid;
-    cursor: pointer;
-    font-family: 'Share Tech Mono', monospace;
-    transition: all 0.2s;
-    width: 100%;
-    text-align: left;
-  }
-  .action-btn:active { transform: translateX(3px); }
-  .action-icon {
-    font-size: 18px;
-    width: 24px;
-    flex-shrink: 0;
-  }
-  .action-text {
-    flex: 1;
-  }
-  .action-title {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    display: block;
-  }
-  .action-sub {
-    font-size: 9px;
-    color: var(--grey);
-    letter-spacing: 1px;
-    margin-top: 2px;
-    display: block;
-  }
-  .action-btn.expense  { border-color: rgba(255,0,60,0.5); color: var(--red); }
-  .action-btn.income   { border-color: rgba(0,255,136,0.5); color: var(--green); }
-  .action-btn.regulate { border-color: rgba(191,0,255,0.5); color: var(--violet); }
-  .action-btn.expense:active  { background: rgba(255,0,60,0.07); box-shadow: var(--red-glow); }
-  .action-btn.income:active   { background: rgba(0,255,136,0.07); box-shadow: var(--green-glow); }
-  .action-btn.regulate:active { background: rgba(191,0,255,0.07); box-shadow: var(--violet-glow); }
+      80% {
+        clip-path: inset(20% 0 70% 0);
+        transform: translate(-1px, -1px);
+      }
 
-  /* LOG */
-  .log-title {
-    font-size: 9px;
-    color: var(--cyan);
-    letter-spacing: 3px;
-    margin-bottom: 12px;
-  }
-  .log-title::before { content: '■ '; }
-  .log-list { display: flex; flex-direction: column; gap: 4px; }
-  .log-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    background: rgba(255,255,255,0.02);
-    border: 1px solid rgba(255,255,255,0.05);
-    font-size: 11px;
-    animation: appear 0.3s ease both;
-    position: relative;
-  }
-  .log-icon { width: 14px; flex-shrink: 0; text-align: center; font-size: 12px; }
-  .log-label { flex: 1; color: var(--white); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .log-date { font-size: 9px; color: var(--grey); white-space: nowrap; }
-  .log-amount { font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap; }
-  .log-del {
-    background: transparent;
-    border: none;
-    color: rgba(255,255,255,0.15);
-    cursor: pointer;
-    font-size: 14px;
-    padding: 0 0 0 8px;
-    transition: color 0.2s;
-    flex-shrink: 0;
-  }
-  .log-del:active { color: var(--red); }
-  .log-item.expense  .log-amount { color: var(--red); }
-  .log-item.income   .log-amount { color: var(--green); }
-  .log-item.regulation .log-amount { color: var(--violet); }
-  .log-empty { color: var(--grey); font-size: 11px; letter-spacing: 1px; padding: 20px 0; text-align: center; }
+      100% {
+        clip-path: inset(0 0 0 0);
+        transform: translate(0);
+      }
+    }
 
-  /* LOADER */
-  .loader {
-    display: flex; flex-direction: column;
-    align-items: center; gap: 16px;
-    color: var(--cyan);
-  }
-  .loader-ring {
-    width: 48px; height: 48px;
-    border: 2px solid rgba(0,255,231,0.15);
-    border-top-color: var(--cyan);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    box-shadow: var(--cyan-glow);
-  }
-  .loader-text { font-size: 10px; letter-spacing: 3px; animation: blink 1s infinite; }
+    .flicker-in {
+      animation: flicker 0.4s forwards;
+    }
 
-  /* ═══════════════════════════════════════
-     BOTTOM SHEET
-  ═══════════════════════════════════════ */
-  .sheet-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,5,0.85);
-    z-index: 100;
-    display: flex;
-    align-items: flex-end;
-  }
-  .sheet-overlay.hidden { display: none; }
-  .sheet {
-    width: 100%;
-    background: var(--bg2);
-    padding: 28px 24px 40px;
-    animation: slideUp 0.35s cubic-bezier(0.34,1.56,0.64,1);
-    position: relative;
-    max-height: 90vh;
-    overflow-y: auto;
-  }
-  .sheet::before {
-    content: '';
-    display: block;
-    width: 40px; height: 3px;
-    background: rgba(255,255,255,0.15);
-    margin: 0 auto 24px;
-    border-radius: 2px;
-  }
-  .sheet-title {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    margin-bottom: 6px;
-  }
-  .sheet-sub {
-    font-size: 9px;
-    color: var(--grey);
-    letter-spacing: 2px;
-    margin-bottom: 24px;
-  }
-  .sheet.expense  .sheet-title { color: var(--red); text-shadow: var(--red-glow); }
-  .sheet.income   .sheet-title { color: var(--green); text-shadow: var(--green-glow); }
-  .sheet.regulate .sheet-title { color: var(--violet); text-shadow: var(--violet-glow); }
-  .sheet-border-top-expense  { border-top: 2px solid var(--red); }
-  .sheet-border-top-income   { border-top: 2px solid var(--green); }
-  .sheet-border-top-regulate { border-top: 2px solid var(--violet); }
+    .glitch-anim {
+      position: relative;
+    }
 
-  .confirm-msg {
-    font-size: 10px;
-    letter-spacing: 1px;
-    margin-top: 12px;
-    min-height: 16px;
-    color: var(--cyan);
-  }
-  .warn-msg {
-    font-size: 9px;
-    color: var(--violet);
-    border: 1px solid rgba(191,0,255,0.2);
-    padding: 8px 12px;
-    margin-bottom: 16px;
-    letter-spacing: 1px;
-  }
+    .cursor-blink::after {
+      content: "■";
+      animation: pulse-text 1s infinite step-end;
+      margin-left: 5px;
+      color: var(--acc-pri);
+    }
 
-  /* TYPEWRITER */
-  .typewriter { overflow: hidden; white-space: nowrap; }
+    /* HUD Components */
+    .hud-box {
+      background: rgba(5, 5, 15, 0.8);
+      border: 1px solid var(--acc-pri);
+      box-shadow: 0 0 10px rgba(0, 255, 231, 0.2), inset 0 0 15px rgba(0, 255, 231, 0.1);
+      position: relative;
+      padding: 20px;
+      margin-bottom: 20px;
+      clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+      backdrop-filter: blur(4px);
+    }
 
-  /* Scrollbar */
-  ::-webkit-scrollbar { width: 3px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,255,231,0.2); }
-</style>
+    .hud-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 15px;
+      width: 2px;
+      height: 2px;
+      background: var(--acc-pri);
+    }
+
+    /* Screens */
+    #screen-login,
+    #screen-dash {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    #screen-login.active,
+    #screen-dash.active {
+      display: flex;
+      animation: flicker 0.5s;
+    }
+
+    /* Login Screen */
+    .logo-container {
+      text-align: center;
+      margin: 40px 0 20px;
+    }
+
+    .logo {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--acc-pri);
+      text-shadow: 0 0 10px var(--acc-pri);
+      letter-spacing: 2px;
+    }
+
+    .sys-msg {
+      text-align: center;
+      color: var(--acc-sec);
+      font-size: 12px;
+      margin-bottom: 40px;
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      color: var(--text-sec);
+      font-size: 11px;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .term-input {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--text-sec);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      padding: 10px;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .term-input:focus {
+      border-color: var(--acc-pri);
+      box-shadow: 0 0 8px rgba(0, 255, 231, 0.4);
+    }
+
+    /* Buttons */
+    .cyber-btn {
+      width: 100%;
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--acc-pri);
+      padding: 15px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+
+    .cyber-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .cyber-btn:hover,
+    .cyber-btn:active {
+      box-shadow: 0 0 15px inset;
+      transform: translateY(2px);
+    }
+
+    .cyber-btn:hover::before {
+      left: 100%;
+    }
+
+    .btn-violet {
+      border-color: var(--acc-sec);
+      color: var(--acc-sec);
+      box-shadow: 0 0 5px rgba(191, 0, 255, 0.3);
+    }
+
+    .btn-violet:hover {
+      box-shadow: 0 0 15px inset var(--acc-sec);
+    }
+
+    .btn-red {
+      border-color: var(--acc-alert);
+      color: var(--acc-alert);
+    }
+
+    .btn-red:hover {
+      box-shadow: 0 0 15px inset var(--acc-alert);
+    }
+
+    .btn-green {
+      border-color: var(--acc-pos);
+      color: var(--acc-pos);
+    }
+
+    .btn-green:hover {
+      box-shadow: 0 0 15px inset var(--acc-pos);
+    }
+
+    .toggle-link {
+      text-align: center;
+      display: block;
+      margin-top: 15px;
+      color: var(--text-sec);
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .error-msg {
+      color: var(--acc-alert);
+      font-size: 11px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* Dashboard Header */
+    .dash-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--text-sec);
+      box-shadow: 0 5px 5px -5px rgba(0, 255, 231, 0.2);
+    }
+
+    .dash-title {
+      font-size: 14px;
+      color: var(--acc-pri);
+    }
+
+    .logout-btn {
+      color: var(--text-sec);
+      cursor: pointer;
+      font-size: 16px;
+      transition: color 0.3s;
+    }
+
+    .logout-btn:hover {
+      color: var(--acc-alert);
+    }
+
+    /* Balance Section */
+    .balance-box {
+      text-align: center;
+      padding: 30px 10px;
+      margin-bottom: 25px;
+      animation: pulse-text 4s infinite;
+    }
+
+    .balance-label {
+      color: var(--acc-pri);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .balance-amount {
+      font-size: 42px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-shadow: 0 0 15px currentcolor;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .balance-sync {
+      font-size: 10px;
+      color: var(--text-sec);
+    }
+
+    .text-pos {
+      color: var(--acc-pos) !important;
+      text-shadow: 0 0 15px rgba(0, 255, 136, 0.5) !important;
+    }
+
+    .text-neg {
+      color: var(--acc-alert) !important;
+      text-shadow: 0 0 15px rgba(255, 0, 60, 0.5) !important;
+    }
+
+    /* Actions */
+    .actions-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    /* Logs */
+    .logs-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* For scrollable inner */
+      border-top: 1px dashed var(--text-sec);
+      padding-top: 15px;
+    }
+
+    .logs-title {
+      font-size: 12px;
+      color: var(--acc-pri);
+      margin-bottom: 15px;
+    }
+
+    .logs-list {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 5px;
+      padding-bottom: 20px;
+    }
+
+    .logs-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .logs-list::-webkit-scrollbar-track {
+      background: var(--bg-sec);
+    }
+
+    .logs-list::-webkit-scrollbar-thumb {
+      background: var(--text-sec);
+    }
+
+    .log-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      border-bottom: 1px solid rgba(74, 122, 138, 0.2);
+      padding: 8px 0;
+      position: relative;
+    }
+
+    .log-item.expense {
+      color: var(--acc-alert);
+    }
+
+    .log-item.income {
+      color: var(--acc-pos);
+    }
+
+    .log-item.regulation {
+      color: var(--acc-sec);
+    }
+
+    .log-icon {
+      font-size: 10px;
+      width: 12px;
+    }
+
+    .log-details {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .log-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-dots {
+      flex: 1;
+      border-bottom: 1px dotted currentcolor;
+      margin: 0 5px;
+      opacity: 0.3;
+      transform: translateY(-4px);
+    }
+
+    .log-amount {
+      font-family: var(--font-display);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .log-date {
+      font-size: 9px;
+      color: var(--text-sec);
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
+    .log-del {
+      color: var(--text-sec);
+      cursor: pointer;
+      padding: 0 5px;
+      transition: color 0.2s;
+    }
+
+    .log-del:hover {
+      color: var(--acc-alert);
+    }
+
+    /* Bottom Sheet */
+    .bottom-sheet-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .bottom-sheet {
+      position: fixed;
+      bottom: -100%;
+      left: 0;
+      right: 0;
+      margin: 0 auto;
+      max-width: 360px;
+      background: var(--bg-sec);
+      border: 2px solid var(--acc-pri);
+      border-bottom: none;
+      padding: 25px 20px 40px;
+      z-index: 101;
+      clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px);
+      transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .sheet-active .bottom-sheet-overlay {
+      display: block;
+      opacity: 1;
+    }
+
+    .sheet-active .bottom-sheet {
+      bottom: 0;
+    }
+
+    .sheet-close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      color: var(--text-sec);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      margin-bottom: 20px;
+      color: inherit;
+    }
+
+    .sys-feedback {
+      margin-top: 15px;
+      font-size: 11px;
+      color: var(--text-main);
+      min-height: 14px;
+    }
+
+    .alert-text {
+      color: var(--acc-alert);
+      font-size: 10px;
+      margin-top: 10px;
+    }
+
+    /* Loader */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 5, 0.9);
+      z-index: 1000;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+    }
+
+    .loader-overlay.active {
+      display: flex;
+    }
+
+    .radar {
+      width: 60px;
+      height: 60px;
+      border: 1px solid rgba(0, 255, 231, 0.2);
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0, 255, 231, 0.1);
+    }
+
+    .radar::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 50%;
+      height: 50%;
+      transform-origin: 0 0;
+      background: linear-gradient(45deg, transparent, var(--acc-pri));
+      animation: rotate 1.5s linear infinite;
+    }
+
+    .radar::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      background: var(--bg-main);
+      border-radius: 50%;
+    }
+
+    @keyframes rotate {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loader-text {
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--acc-pri);
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- ═══════════════════════════════
-     SCREEN : LOGIN
-═══════════════════════════════ -->
-<div id="screen-login" class="screen">
-  <div class="logo">FLUX_OS</div>
-  <div class="logo-sub">FINANCIAL MONITORING SYSTEM v2.0</div>
-  <p class="status-text" id="status-login">
-    > SYSTÈME EN ATTENTE D'AUTHENTIFICATION<span class="cursor">■</span>
-  </p>
+  <!--
+    === GUIDE DE SETUP SUPABASE ===
+    1. Crée un projet sur Supabase (https://supabase.com)
+    2. Récupère ton URL et ta clé (Project Settings -> API)
+    3. Exécute ce SQL dans le SQL Editor de Supabase :
 
-  <div class="hud-card">
-    <!-- MODE : LOGIN -->
-    <div id="form-login">
-      <div class="field-group">
-        <label class="field-label">ID OPÉRATEUR</label>
-        <input class="field-input" type="email" id="login-email" placeholder="votre@email.com" autocomplete="email">
-      </div>
-      <div class="field-group">
-        <label class="field-label">CLÉ D'ACCÈS</label>
-        <input class="field-input" type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
-      </div>
-      <button class="btn btn-cyan" onclick="doLogin()">INITIALISER SESSION</button>
-      <p class="error-msg" id="login-error"></p>
-      <p class="toggle-link" onclick="toggleMode()">Pas encore de compte ? <span>CRÉER UN ACCÈS</span></p>
-    </div>
+    -- Créer la table
+    CREATE TABLE transactions (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        user_id UUID REFERENCES auth.users(id) NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('expense', 'income', 'regulation')),
+        amount NUMERIC NOT NULL,
+        label TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+    );
 
-    <!-- MODE : SIGNUP -->
-    <div id="form-signup" style="display:none">
-      <div class="field-group">
-        <label class="field-label">ID OPÉRATEUR (EMAIL)</label>
-        <input class="field-input" type="email" id="signup-email" placeholder="votre@email.com" autocomplete="email">
-      </div>
-      <div class="field-group">
-        <label class="field-label">CLÉ D'ACCÈS (MOT DE PASSE)</label>
-        <input class="field-input" type="password" id="signup-password" placeholder="Min. 6 caractères" autocomplete="new-password">
-      </div>
-      <button class="btn btn-violet" onclick="doSignup()">CRÉER L'ACCÈS</button>
-      <p class="error-msg" id="signup-error"></p>
-      <p class="toggle-link" onclick="toggleMode()">Déjà un compte ? <span>SE CONNECTER</span></p>
-    </div>
-  </div>
-</div>
+    -- Activer RLS (Row Level Security)
+    ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
 
-<!-- ═══════════════════════════════
-     SCREEN : LOADING
-═══════════════════════════════ -->
-<div id="screen-loading" class="screen hidden">
-  <div class="loader">
-    <div class="loader-ring"></div>
-    <span class="loader-text">CHARGEMENT DU SYSTÈME<span class="cursor">■</span></span>
-  </div>
-</div>
+    -- Créer les policies (l'utilisateur ne voit et modifie que ses propres données)
+    CREATE POLICY "Users can manage their own transactions" 
+        ON transactions 
+        FOR ALL 
+        USING (auth.uid() = user_id) 
+        WITH CHECK (auth.uid() = user_id);
+    -->
 
-<!-- ═══════════════════════════════
-     SCREEN : DASHBOARD
-═══════════════════════════════ -->
-<div id="screen-dash" class="screen hidden">
-
-  <div class="dash-header">
-    <div class="dash-logo">
-      FLUX_OS
-      <span id="user-email-display">OPÉRATEUR</span>
-    </div>
-    <button class="btn-logout" onclick="doLogout()">⏻ TERMINER SESSION</button>
+  <div class="loader-overlay" id="global-loader">
+    <div class="radar"></div>
+    <div class="loader-text cursor-blink">> TRAITEMENT MODULE</div>
   </div>
 
-  <div class="dash-content">
+  <div class="app-container">
 
-    <!-- SOLDE -->
-    <div class="solde-zone">
-      <div class="solde-label">CAPITAL DISPONIBLE</div>
-      <div class="solde-amount positive" id="solde-display">
-        <span class="currency-symbol">€</span><span id="solde-val">0.00</span>
+    <!-- ÉCRAN 1: LOGIN -->
+    <div id="screen-login" class="active">
+      <div class="logo-container">
+        <div class="logo glitch-anim" id="login-logo">FLUX_OS v2.0</div>
       </div>
-      <div class="solde-sync" id="solde-sync">DERNIÈRE SYNC : —</div>
+      <div class="sys-msg cursor-blink">> SYSTÈME EN ATTENTE D'AUTHENTIFICATION...</div>
+
+      <div class="hud-box">
+        <div class="form-group">
+          <label class="form-label">> ID OPERATEUR (EMAIL)</label>
+          <input type="email" id="auth-email" class="term-input" placeholder="op_ID@reseau.sys" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">> CLÉ D'ACCÈS (MOT DE PASSE)</label>
+          <input type="password" id="auth-password" class="term-input" placeholder="••••••••">
+        </div>
+
+        <button class="cyber-btn btn-violet" id="btn-auth">
+          [ INITIALISER SESSION ]
+        </button>
+        <div id="auth-error" class="error-msg"></div>
+
+        <a class="toggle-link" id="toggle-auth-mode">>> CRÉER UN ACCÈS <<< /a>
+      </div>
     </div>
 
-    <!-- ACTIONS -->
-    <div class="actions-grid">
-      <button class="action-btn expense" onclick="openSheet('expense')">
-        <span class="action-icon">▼</span>
-        <span class="action-text">
-          <span class="action-title">DÉBIT SYSTÈME</span>
-          <span class="action-sub">Enregistrer une dépense</span>
-        </span>
-        <span>›</span>
+    <!-- ÉCRAN 2: DASHBOARD -->
+    <div id="screen-dash">
+      <div class="dash-header">
+        <div class="dash-title orbitron glitch-anim">FLUX_OS <span
+            style="font-size:10px;color:var(--text-sec)">v2.0</span></div>
+        <div class="logout-btn" id="btn-logout">⏻</div>
+      </div>
+
+      <div class="hud-box balance-box" style="border-color: var(--text-sec);">
+        <div class="balance-label cursor-blink">■ CAPITAL DISPONIBLE</div>
+        <div class="balance-amount amount" id="balance-display">0.00</div>
+        <div class="balance-sync" id="sync-display">DERNIÈRE SYNC : --:--:--</div>
+      </div>
+
+      <div class="actions-grid">
+        <button class="cyber-btn btn-red" onclick="openSheet('expense')">
+          [ ▼ DÉBIT SYSTÈME ]
+        </button>
+        <button class="cyber-btn btn-green" onclick="openSheet('income')">
+          [ ▲ CRÉDIT ENTRANT ]
+        </button>
+        <button class="cyber-btn btn-violet" onclick="openSheet('regulation')">
+          [ ◈ CALIBRATION SOLDE ]
+        </button>
+      </div>
+
+      <div class="logs-section">
+        <div class="logs-title cursor-blink">■ LOG DE TRANSACTIONS</div>
+        <div class="logs-list" id="logs-container">
+          <!-- Logs générés en JS -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM SHEET FORMS -->
+  <div class="bottom-sheet-overlay" onclick="closeSheet()"></div>
+  <div class="bottom-sheet" id="action-sheet">
+    <div class="sheet-close" onclick="closeSheet()">✕</div>
+    <h2 class="sheet-title orbitron" id="sheet-title">TITRE</h2>
+
+    <form id="tx-form" onsubmit="handleFormSubmit(event)">
+      <input type="hidden" id="tx-type">
+      <div class="form-group">
+        <label class="form-label">> MONTANT</label>
+        <input type="number" id="tx-amount" class="term-input" step="0.01" required autocomplete="off">
+      </div>
+      <div class="form-group" id="group-label">
+        <label class="form-label">> LIBELLÉ</label>
+        <input type="text" id="tx-label" class="term-input" autocomplete="off">
+      </div>
+      <div id="reg-warning" class="alert-text" style="display:none;">
+        > ATTENTION : CETTE ACTION RÉINITIALISE LE RÉFÉRENTIEL COMPLET ■
+      </div>
+
+      <button type="submit" class="cyber-btn" id="sheet-btn" style="margin-top:20px;">
+        [ VALIDER ]
       </button>
-      <button class="action-btn income" onclick="openSheet('income')">
-        <span class="action-icon">▲</span>
-        <span class="action-text">
-          <span class="action-title">CRÉDIT ENTRANT</span>
-          <span class="action-sub">Enregistrer une entrée d'argent</span>
-        </span>
-        <span>›</span>
-      </button>
-      <button class="action-btn regulate" onclick="openSheet('regulation')">
-        <span class="action-icon">◈</span>
-        <span class="action-text">
-          <span class="action-title">CALIBRATION SOLDE</span>
-          <span class="action-sub">Réinitialiser le référentiel</span>
-        </span>
-        <span>›</span>
-      </button>
-    </div>
-
-    <!-- LOG -->
-    <div class="log-title">LOG DE TRANSACTIONS</div>
-    <div class="log-list" id="log-list">
-      <p class="log-empty">CHARGEMENT DES DONNÉES<span class="cursor">■</span></p>
-    </div>
-
+      <div class="sys-feedback" id="sheet-feedback"></div>
+    </form>
   </div>
-</div>
 
-<!-- ═══════════════════════════════
-     BOTTOM SHEETS
-═══════════════════════════════ -->
-<div class="sheet-overlay hidden" id="sheet-overlay" onclick="closeSheetOnOverlay(event)">
-  <div class="sheet" id="sheet-content">
-    <!-- Filled by JS -->
-  </div>
-</div>
+  <script>
+    // ==========================================
+    // CONFIGURATION SUPABASE (À REMPLIR)
+    // ==========================================
+    const SUPABASE_URL = 'https://qbpaqbdbgmbfyhtdcppu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_xOa6QT8rAmuAIem90zTdaQ__KaWn-Iv';
 
-<!-- ═══════════════════════════════
-     JAVASCRIPT
-═══════════════════════════════ -->
-<script>
-// ╔══════════════════════════════════════════╗
-// ║  ❶ COLLE ICI TON URL SUPABASE           ║
-// ║  ❷ COLLE ICI TA CLÉ ANON SUPABASE       ║
-// ╚══════════════════════════════════════════╝
-const SUPABASE_URL      = 'https://trvzgdjzioxpphlyvupe.supabase.co';       // ← ICI ton URL
-const SUPABASE_ANON_KEY = 'sb_publishable_zLX8Y3uf2iS7hERcB87fag_OC9V2HGV';  // ← ICI ta clé
+    // Si non configuré, bloquer l'app pour prévenir l'utilisateur
+    if (SUPABASE_URL === 'REMPLACE_PAR_TON_URL') {
+      alert("⚠️ SYSTEM HALT:\nVeuillez configurer SUPABASE_URL et SUPABASE_ANON_KEY dans le fichier index.html.");
+    }
 
-// ─── INIT ───────────────────────────────────
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let currentUser = null;
+    // IMPORTANT: on utilise _supabase pour éviter la collision
+    // avec window.supabase (le SDK global chargé par le CDN)
+    let _supabase;
+    try {
+      _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } catch (initError) {
+      console.error('ERREUR INIT SUPABASE:', initError);
+      document.body.innerHTML = '<div style="color:#ff003c;padding:40px;font-family:monospace;text-align:center;"> ERREUR CRITIQUE : Impossible d\'initialiser le système.<br>Vérifiez votre connexion réseau et rechargez la page.</div>';
+    }
 
-// ─── SCREENS ────────────────────────────────
-function show(id) {
-  ['screen-login','screen-loading','screen-dash'].forEach(s => {
-    document.getElementById(s).classList.toggle('hidden', s !== id);
-  });
-}
+    // ==========================================
+    // STATE
+    // ==========================================
+    let currentUser = null;
+    let isLoginMode = true;
+    let currentBalance = 0;
+    let transactions = [];
 
-// ─── AUTH STATE ─────────────────────────────
-sb.auth.onAuthStateChange(async (event, session) => {
-  if (session?.user) {
-    currentUser = session.user;
-    show('screen-loading');
-    document.getElementById('user-email-display').textContent = currentUser.email;
-    await refreshAll();
-    show('screen-dash');
-  } else {
-    currentUser = null;
-    show('screen-login');
-  }
-});
+    // ==========================================
+    // DOM ELEMENTS
+    // ==========================================
+    const screens = {
+      login: document.getElementById('screen-login'),
+      dash: document.getElementById('screen-dash')
+    };
+    const loader = document.getElementById('global-loader');
 
-// ─── TOGGLE LOGIN/SIGNUP ─────────────────────
-function toggleMode() {
-  const l = document.getElementById('form-login');
-  const s = document.getElementById('form-signup');
-  l.style.display = l.style.display === 'none' ? '' : 'none';
-  s.style.display = s.style.display === 'none' ? '' : 'none';
-}
+    // ==========================================
+    // UTILITAIRES / EFFETS
+    // ==========================================
+    let loaderTimer = null;
+    const showLoader = () => {
+      loader.classList.add('active');
+      // Safety timeout : cache le loader après 20s max
+      clearTimeout(loaderTimer);
+      loaderTimer = setTimeout(() => {
+        hideLoader();
+        console.warn('Loader timeout atteint (20s)');
+      }, 20000);
+    };
+    const hideLoader = () => {
+      clearTimeout(loaderTimer);
+      loader.classList.remove('active');
+    };
 
-// ─── LOGIN ───────────────────────────────────
-async function doLogin() {
-  const email = document.getElementById('login-email').value.trim();
-  const pass  = document.getElementById('login-password').value;
-  document.getElementById('login-error').textContent = '';
-  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-  if (error) {
-    document.getElementById('login-error').textContent = '> ERREUR : ' + error.message + ' ■';
-  }
-}
+    const flickerElement = (element) => {
+      element.classList.remove('flicker-in');
+      void element.offsetWidth; // trigger reflow
+      element.classList.add('flicker-in');
+    };
 
-// ─── SIGNUP ───────────────────────────────────
-async function doSignup() {
-  const email = document.getElementById('signup-email').value.trim();
-  const pass  = document.getElementById('signup-password').value;
-  document.getElementById('signup-error').textContent = '';
-  const { error } = await sb.auth.signUp({ email, password: pass });
-  if (error) {
-    document.getElementById('signup-error').textContent = '> ERREUR : ' + error.message + ' ■';
-  } else {
-    document.getElementById('signup-error').style.color = 'var(--green)';
-    document.getElementById('signup-error').textContent = '> ACCÈS CRÉÉ — VÉRIFIEZ VOTRE EMAIL ■';
-  }
-}
+    const typeWriter = (element, text, speed = 30) => {
+      element.textContent = '';
+      let i = 0;
+      return new Promise(resolve => {
+        const type = () => {
+          if (i < text.length) {
+            element.textContent += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+          } else {
+            resolve();
+          }
+        };
+        type();
+      });
+    };
 
-// ─── LOGOUT ──────────────────────────────────
-async function doLogout() {
-  await sb.auth.signOut();
-}
+    const animateValue = (obj, start, end, duration) => {
+      let startTimestamp = null;
+      const step = (timestamp) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+        const current = progress * (end - start) + start;
+        obj.innerHTML = formatMoney(current);
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        }
+      };
+      window.requestAnimationFrame(step);
+    };
 
-// ─── CALCUL SOLDE ────────────────────────────
-async function computeSolde() {
-  const { data, error } = await sb.from('transactions')
-    .select('*')
-    .eq('user_id', currentUser.id)
-    .order('created_at', { ascending: true });
+    const formatMoney = (val) => {
+      return parseFloat(val).toFixed(2);
+    };
 
-  if (error || !data) return 0;
+    const updateTime = () => {
+      const now = new Date();
+      document.getElementById('sync-display').textContent = `DERNIÈRE SYNC : ${now.toLocaleTimeString('fr-FR')}`;
+    };
 
-  // Trouver la dernière regulation
-  let lastReg = null;
-  data.forEach(t => {
-    if (t.type === 'regulation') lastReg = t;
-  });
+    // Random Glitch Trigger
+    setInterval(() => {
+      const elements = document.querySelectorAll('.glitch-anim');
+      const target = elements[Math.floor(Math.random() * elements.length)];
+      if (target) {
+        target.style.animation = 'none';
+        void target.offsetWidth;
+        target.style.animation = 'glitch 0.3s forwards';
+      }
+    }, 8000);
 
-  let solde = 0;
-  let refDate = null;
+    // ==========================================
+    // AUTHENTICATION
+    // ==========================================
+    // Écoute les changements d'état d'auth
+    _supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        currentUser = session.user;
+        showScreen('dash');
+        loadData();
+      } else {
+        currentUser = null;
+        showScreen('login');
+      }
+    });
 
-  if (lastReg) {
-    solde = parseFloat(lastReg.amount);
-    refDate = lastReg.created_at;
-  }
+    // Restauration explicite de la session au démarrage
+    // (corrige le bug mobile où onAuthStateChange ne se déclenche pas)
+    (async () => {
+      try {
+        const { data: { session }, error } = await _supabase.auth.getSession();
+        if (error) {
+          console.error('Erreur getSession:', error);
+          showScreen('login');
+          return;
+        }
+        if (session) {
+          currentUser = session.user;
+          showScreen('dash');
+          loadData();
+        } else {
+          showScreen('login');
+        }
+      } catch (e) {
+        console.error('Erreur restauration session:', e);
+        showScreen('login');
+      }
+    })();
 
-  // Additionner income / expense APRÈS la regulation
-  data.forEach(t => {
-    if (t.type === 'regulation') return;
-    if (refDate && t.created_at <= refDate) return;
-    if (t.type === 'income')  solde += parseFloat(t.amount);
-    if (t.type === 'expense') solde -= parseFloat(t.amount);
-  });
+    document.getElementById('toggle-auth-mode').addEventListener('click', (e) => {
+      isLoginMode = !isLoginMode;
+      const btn = document.getElementById('btn-auth');
+      e.target.textContent = isLoginMode ? '>> CRÉER UN ACCÈS <<' : '>> RETOUR LOGIN <<';
+      btn.textContent = isLoginMode ? '[ INITIALISER SESSION ]' : '[ GÉNÉRER ACCÈS ]';
+    });
 
-  return solde;
-}
+    document.getElementById('btn-auth').addEventListener('click', async () => {
+      const email = document.getElementById('auth-email').value;
+      const password = document.getElementById('auth-password').value;
+      const errorDiv = document.getElementById('auth-error');
 
-// ─── AFFICHER SOLDE ──────────────────────────
-async function refreshSolde() {
-  const solde = await computeSolde();
-  const el = document.getElementById('solde-amount') || document.querySelector('.solde-amount');
-  const valEl = document.getElementById('solde-val');
-  const syncEl = document.getElementById('solde-sync');
-  const container = document.querySelector('.solde-amount');
+      if (!email || !password) {
+        errorDiv.textContent = "> ERREUR : DONNÉES INCOMPLÈTES ■";
+        errorDiv.style.display = 'block';
+        return;
+      }
 
-  // Animate counter
-  animateCounter(valEl, solde);
+      showLoader();
+      errorDiv.style.display = 'none';
 
-  container.classList.toggle('positive', solde >= 0);
-  container.classList.toggle('negative', solde < 0);
+      try {
+        let result;
+        if (isLoginMode) {
+          result = await _supabase.auth.signInWithPassword({ email, password });
+        } else {
+          result = await _supabase.auth.signUp({ email, password });
+        }
 
-  const now = new Date();
-  syncEl.textContent = 'DERNIÈRE SYNC : ' +
-    now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
+        hideLoader();
 
-function animateCounter(el, target) {
-  const start = parseFloat(el.textContent.replace(',','.')) || 0;
-  const diff = target - start;
-  const duration = 600;
-  const startTime = performance.now();
-  function step(now) {
-    const p = Math.min((now - startTime) / duration, 1);
-    const ease = p < 0.5 ? 2*p*p : -1+(4-2*p)*p;
-    el.textContent = (start + diff * ease).toFixed(2);
-    if (p < 1) requestAnimationFrame(step);
-    else el.textContent = target.toFixed(2);
-  }
-  requestAnimationFrame(step);
-}
+        if (result.error) {
+          errorDiv.textContent = `> ERREUR SYSTÈME : ${result.error.message.toUpperCase()} ■`;
+          errorDiv.style.display = 'block';
+        } else if (!isLoginMode) {
+          errorDiv.style.color = 'var(--acc-pos)';
+          errorDiv.textContent = "> ACCÈS CRÉÉ. VÉRIFIEZ VOTRE RÉSEAU SENSORIEL (EMAIL) ■";
+          errorDiv.style.display = 'block';
+        }
+      } catch (authErr) {
+        hideLoader();
+        console.error('Erreur auth:', authErr);
+        errorDiv.textContent = "> ERREUR RÉSEAU. VÉRIFIEZ VOTRE CONNEXION ■";
+        errorDiv.style.display = 'block';
+      }
+    });
 
-// ─── LOG ─────────────────────────────────────
-async function refreshLog() {
-  const { data, error } = await sb.from('transactions')
-    .select('*')
-    .eq('user_id', currentUser.id)
-    .order('created_at', { ascending: false })
-    .limit(20);
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      showLoader();
+      try {
+        await _supabase.auth.signOut();
+      } catch (e) {
+        console.error('Erreur logout:', e);
+      }
+      hideLoader();
+    });
 
-  const list = document.getElementById('log-list');
-  if (error || !data || data.length === 0) {
-    list.innerHTML = '<p class="log-empty">> AUCUNE TRANSACTION ■</p>';
-    return;
-  }
+    // ==========================================
+    // NAVIGATION
+    // ==========================================
+    function showScreen(screenId) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[screenId].classList.add('active');
+      flickerElement(screens[screenId]);
+    }
 
-  list.innerHTML = data.map((t, i) => {
-    const icon = t.type === 'expense' ? '▼' : t.type === 'income' ? '▲' : '◈';
-    const sign = t.type === 'expense' ? '-' : '+';
-    const date = relativeDate(t.created_at);
-    return `
-      <div class="log-item ${t.type}" style="animation-delay:${i*40}ms">
-        <span class="log-icon">${icon}</span>
-        <span class="log-label">${t.label}</span>
-        <span class="log-date">${date}</span>
-        <span class="log-amount">${sign}${parseFloat(t.amount).toFixed(2)}€</span>
-        <button class="log-del" onclick="deleteTransaction('${t.id}')">×</button>
-      </div>`;
-  }).join('');
-}
+    // ==========================================
+    // DATA MANAGEMENT
+    // ==========================================
+    async function loadData() {
+      showLoader();
 
-function relativeDate(iso) {
-  const diff = Math.floor((Date.now() - new Date(iso)) / 1000);
-  if (diff < 60)    return 'À l\'instant';
-  if (diff < 3600)  return `Il y a ${Math.floor(diff/60)}min`;
-  if (diff < 86400) return `Il y a ${Math.floor(diff/3600)}h`;
-  if (diff < 172800) return 'Hier';
-  return `Il y a ${Math.floor(diff/86400)}j`;
-}
+      try {
+        const { data, error } = await _supabase
+          .from('transactions')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-async function deleteTransaction(id) {
-  if (!confirm('> CONFIRMER SUPPRESSION ? [O/N]')) return;
-  await sb.from('transactions').delete().eq('id', id);
-  await refreshAll();
-}
+        hideLoader();
+        updateTime();
 
-async function refreshAll() {
-  await Promise.all([refreshSolde(), refreshLog()]);
-}
+        if (error) {
+          console.error("Fetch DB error:", error);
+          alert("ERREUR CRITIQUE DE CONNEXION DB");
+          return;
+        }
 
-// ─── BOTTOM SHEET ────────────────────────────
-let sheetType = null;
+        transactions = data || [];
+        calculateBalance();
+        renderLogs();
+      } catch (fetchErr) {
+        hideLoader();
+        updateTime();
+        console.error('Erreur réseau loadData:', fetchErr);
+        alert("ERREUR RÉSEAU. VÉRIFIEZ VOTRE CONNEXION.");
+      }
+    }
 
-function openSheet(type) {
-  sheetType = type;
-  const overlay = document.getElementById('sheet-overlay');
-  const content = document.getElementById('sheet-content');
-  overlay.classList.remove('hidden');
+    function calculateBalance() {
+      let balance = 0;
+      let foundRegulation = false;
 
-  const cfg = {
-    expense:    { cls:'expense sheet-border-top-expense',    icon:'▼', title:'DÉBIT SYSTÈME',    sub:'Montant débité du capital' },
-    income:     { cls:'income sheet-border-top-income',      icon:'▲', title:'CRÉDIT ENTRANT',   sub:'Montant crédité au capital' },
-    regulation: { cls:'regulate sheet-border-top-regulate',  icon:'◈', title:'CALIBRATION SOLDE', sub:'Redéfinir le solde de référence' }
-  }[type];
+      // Parcours de la plus récente à la plus ancienne (car trié desc)
+      for (let i = 0; i < transactions.length; i++) {
+        const tx = transactions[i];
+        const amt = parseFloat(tx.amount);
 
-  const warnHtml = type === 'regulation'
-    ? `<p class="warn-msg">> ATTENTION : CETTE ACTION RÉINITIALISE LE RÉFÉRENTIEL FINANCIER ■</p>` : '';
+        if (tx.type === 'regulation') {
+          // Si on trouve une regulation, le solde initialisé remonte à ce montant-là.
+          // Tous les income/expense AVANT (donc plus récents) ont déjà été ajoutés.
+          balance += amt;
+          foundRegulation = true;
+          break;
+        } else if (tx.type === 'income') {
+          balance += amt;
+        } else if (tx.type === 'expense') {
+          balance -= amt;
+        }
+      }
 
-  const labelHtml = type !== 'regulation'
-    ? `<div class="field-group">
-         <label class="field-label">LIBELLÉ</label>
-         <input class="field-input" type="text" id="sh-label" placeholder="Description de la transaction...">
-       </div>` : `<input type="hidden" id="sh-label" value="">`;
+      const balEl = document.getElementById('balance-display');
+      animateValue(balEl, currentBalance, balance, 800);
+      currentBalance = balance;
 
-  const btnCls = type === 'expense' ? 'btn-red' : type === 'income' ? 'btn-green' : 'btn-violet';
+      // Styling based on sign
+      setTimeout(() => {
+        balEl.className = 'balance-amount amount';
+        if (balance > 0) balEl.classList.add('text-pos');
+        else if (balance < 0) balEl.classList.add('text-neg');
+      }, 800);
+    }
 
-  content.className = `sheet ${cfg.cls}`;
-  content.innerHTML = `
-    <div class="sheet-title">${cfg.icon} ${cfg.title}</div>
-    <div class="sheet-sub">${cfg.sub}</div>
-    ${warnHtml}
-    <div class="field-group">
-      <label class="field-label">MONTANT (€)</label>
-      <input class="field-input" type="number" id="sh-amount" inputmode="decimal" placeholder="0.00" step="0.01" min="0">
-    </div>
-    ${labelHtml}
-    <button class="btn ${btnCls}" onclick="submitSheet()">CONFIRMER LA TRANSACTION</button>
-    <p class="confirm-msg" id="sh-confirm"></p>
-    <button onclick="closeSheet()" style="width:100%;margin-top:12px;background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--grey);font-family:'Share Tech Mono',monospace;font-size:10px;padding:10px;cursor:pointer;letter-spacing:2px;">ANNULER</button>
-  `;
+    function renderLogs() {
+      const container = document.getElementById('logs-container');
+      container.innerHTML = '';
 
-  setTimeout(() => document.getElementById('sh-amount').focus(), 350);
-}
+      // Limit to 20
+      const recentTx = transactions.slice(0, 20);
 
-function closeSheet() {
-  document.getElementById('sheet-overlay').classList.add('hidden');
-  sheetType = null;
-}
+      recentTx.forEach((tx, idx) => {
+        const el = document.createElement('div');
+        el.className = `log-item ${tx.type}`;
 
-function closeSheetOnOverlay(e) {
-  if (e.target.id === 'sheet-overlay') closeSheet();
-}
+        // Animation cascade
+        el.style.opacity = '0';
+        el.style.animation = `flicker 0.4s ${idx * 0.05}s forwards`;
 
-async function submitSheet() {
-  const amountRaw = document.getElementById('sh-amount').value;
-  const amount = parseFloat(amountRaw);
-  const confirmEl = document.getElementById('sh-confirm');
+        let icon = '';
+        if (tx.type === 'expense') icon = '▼';
+        else if (tx.type === 'income') icon = '▲';
+        else icon = '◈';
 
-  if (!amount || amount <= 0) {
-    confirmEl.style.color = 'var(--red)';
-    confirmEl.textContent = '> ERREUR : MONTANT INVALIDE ■';
-    return;
-  }
+        const date = new Date(tx.created_at).toLocaleDateString('fr-FR', {
+          day: '2-digit', month: '2-digit', year: '2-digit'
+        });
 
-  let label = document.getElementById('sh-label').value.trim();
+        el.innerHTML = `
+                    <div class="log-icon">${icon}</div>
+                    <div class="log-details">
+                        <span class="log-label">${tx.label.toUpperCase()}</span>
+                        <div class="log-dots"></div>
+                        <span class="log-amount">${formatMoney(tx.amount)}</span>
+                    </div>
+                    <div class="log-date">${date}</div>
+                    <div class="log-del" onclick="deleteTx('${tx.id}')">×</div>
+                `;
+        container.appendChild(el);
+      });
+    }
 
-  if (sheetType === 'regulation') {
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2,'0');
-    const mm = String(now.getMonth()+1).padStart(2,'0');
-    const yyyy = now.getFullYear();
-    label = `Regulation ${dd}/${mm}/${yyyy}`;
-  } else if (!label) {
-    confirmEl.style.color = 'var(--red)';
-    confirmEl.textContent = '> ERREUR : LIBELLÉ REQUIS ■';
-    return;
-  }
+    async function deleteTx(id) {
+      if (!confirm("> CONFIRMER SUPPRESSION ? [O/N]")) return;
 
-  confirmEl.style.color = 'var(--grey)';
-  confirmEl.textContent = '> TRANSMISSION EN COURS...';
+      showLoader();
+      try {
+        const { error } = await _supabase.from('transactions').delete().eq('id', id);
+        hideLoader();
 
-  const { error } = await sb.from('transactions').insert({
-    user_id: currentUser.id,
-    type: sheetType,
-    amount,
-    label
-  });
+        if (!error) {
+          transactions = transactions.filter(t => t.id !== id);
+          calculateBalance();
+          renderLogs();
+        } else {
+          alert("> ERREUR DE SUPPRESSION SYSTÈME");
+        }
+      } catch (delErr) {
+        hideLoader();
+        console.error('Erreur réseau delete:', delErr);
+        alert("> ERREUR RÉSEAU. VÉRIFIEZ VOTRE CONNEXION.");
+      }
+    }
 
-  if (error) {
-    confirmEl.style.color = 'var(--red)';
-    confirmEl.textContent = '> ERREUR SYSTÈME : ' + error.message + ' ■';
-    return;
-  }
+    // ==========================================
+    // BOTTOM SHEETS (FORMS)
+    // ==========================================
+    function openSheet(type) {
+      const sheetTypes = {
+        expense: { title: "DÉBIT SYSTÈME", color: "var(--acc-alert)", btn: "btn-red" },
+        income: { title: "CRÉDIT ENTRANT", color: "var(--acc-pos)", btn: "btn-green" },
+        regulation: { title: "CALIBRATION SOLDE", color: "var(--acc-sec)", btn: "btn-violet" }
+      };
 
-  confirmEl.style.color = 'var(--cyan)';
-  typewrite(confirmEl, '> TRANSACTION ENREGISTRÉE... OK ■');
-  await refreshAll();
-  setTimeout(() => closeSheet(), 1400);
-}
+      const config = sheetTypes[type];
+      document.getElementById('sheet-title').textContent = config.title;
+      document.getElementById('sheet-title').style.color = config.color;
 
-function typewrite(el, text) {
-  el.textContent = '';
-  let i = 0;
-  const interval = setInterval(() => {
-    el.textContent += text[i];
-    i++;
-    if (i >= text.length) clearInterval(interval);
-  }, 30);
-}
+      const btn = document.getElementById('sheet-btn');
+      btn.className = `cyber-btn ${config.btn}`;
+      btn.style.borderColor = config.color;
+      btn.style.color = config.color;
 
-// ─── KEYBOARD ENTER ──────────────────────────
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    const ls = document.getElementById('screen-login');
-    if (!ls.classList.contains('hidden')) doLogin();
-  }
-});
+      document.getElementById('tx-type').value = type;
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-label').value = '';
+      document.getElementById('sheet-feedback').textContent = '';
 
-// ─── START ───────────────────────────────────
-// La session est gérée par onAuthStateChange
-</script>
+      const labelGroup = document.getElementById('group-label');
+      const regWarning = document.getElementById('reg-warning');
+
+      if (type === 'regulation') {
+        labelGroup.style.display = 'none';
+        regWarning.style.display = 'block';
+        const today = new Date().toLocaleDateString('fr-FR');
+        document.getElementById('tx-label').value = "Regulation " + today;
+      } else {
+        labelGroup.style.display = 'block';
+        regWarning.style.display = 'none';
+      }
+
+      document.body.classList.add('sheet-active');
+      setTimeout(() => document.getElementById('tx-amount').focus(), 400);
+    }
+
+    function closeSheet() {
+      document.body.classList.remove('sheet-active');
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('sheet-btn');
+      const feedback = document.getElementById('sheet-feedback');
+
+      const type = document.getElementById('tx-type').value;
+      const amount = Math.abs(parseFloat(document.getElementById('tx-amount').value));
+      const labelInput = document.getElementById('tx-label').value;
+      const label = labelInput.trim() ? labelInput : "OPÉRATION SYSTÈME";
+
+      if (isNaN(amount)) return;
+
+      btn.style.pointerEvents = 'none';
+      btn.style.opacity = '0.5';
+
+      await typeWriter(feedback, "> COMMUNICATION UPLINK EN COURS...", 20);
+
+      try {
+        const { data, error } = await _supabase
+          .from('transactions')
+          .insert([{ user_id: currentUser.id, type, amount, label }])
+          .select();
+
+        btn.style.pointerEvents = 'auto';
+        btn.style.opacity = '1';
+
+        if (error) {
+          await typeWriter(feedback, `> ERREUR SYSTÈME : ${error.message.toUpperCase()} ■`, 10);
+        } else {
+          await typeWriter(feedback, "> TRANSACTION ENREGISTRÉE... OK ■", 30);
+
+          // Update local state and UI
+          transactions.unshift(data[0]);
+          calculateBalance();
+          renderLogs();
+
+          setTimeout(() => {
+            closeSheet();
+          }, 1000);
+        }
+      } catch (submitErr) {
+        btn.style.pointerEvents = 'auto';
+        btn.style.opacity = '1';
+        console.error('Erreur réseau submit:', submitErr);
+        await typeWriter(feedback, "> ERREUR RÉSEAU. VÉRIFIEZ VOTRE CONNEXION ■", 10);
+      }
+    }
+  </script>
 </body>
+
 </html>
